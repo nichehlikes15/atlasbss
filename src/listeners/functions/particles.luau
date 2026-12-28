@@ -111,7 +111,7 @@ const function on_event(name: string, t: unknown): ...unknown
 	elseif name == "PluckedPetal" then
 		const data = t :: Types.PetalEventData
 
-		if (StateConfig.petals or StateConfig.blooms or StateConfig.quest_petals) and FieldNames[data.ZoneName] then
+		if (StateConfig.petals or StateConfig.quest_petals) and FieldNames[data.ZoneName] then
 			local bucket = Fields[data.ZoneName] :: Types.FieldBucket
 			bucket.Petal[data.GoalPos] = {
 				End = clock() + data.Duration,
@@ -128,15 +128,9 @@ const function on_event(name: string, t: unknown): ...unknown
 	elseif name == "Lob" then
 		const data = t :: Types.LobEventData
 
-		if
-			StateConfig.lobs
-			and not data.Caught
-			and not data.Bounce
-			and data.ID
-			and data.Start
-			and data.Goal
-			and data.Icon
-		then
+		if data.Caught then
+			Lobs[data.Caught] = nil
+		elseif StateConfig.lobs and not data.Bounce and data.ID and data.Start and data.Goal and data.Icon then
 			const now = workspace:GetServerTimeNow()
 			const start_time = data.StartTime or now
 

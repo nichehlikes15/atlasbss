@@ -21,6 +21,7 @@ const CameraTools = require(ReplicatedStorage.CameraTools)
 const LocalFlyingEntity = require(ReplicatedStorage.LocalFlyingEntity).new
 
 const Quests = require(ReplicatedStorage.Quests)
+const NPCs = require(ReplicatedStorage.NPCs)
 const GateReqs = {}
 
 const activatables_fns = {
@@ -85,7 +86,7 @@ end
 const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boolean
 	local reqs = GateReqs[gate_name]
 	if not reqs then
-		const gate = workspace.Gates:FindFirstChild(gate_name)
+		const gate = workspace.Toys:FindFirstChild(gate_name)
 		const module = if gate then gate:FindFirstChild("HideRequirements") else nil
 
 		if module then
@@ -135,6 +136,18 @@ const function QuestProgress(
 	)
 end
 
+const function GetNextEventPhase(name: string, data: Types.ClientStatCache): (number?, string?)
+	return SecureCall(NPCs.GetNextEventPhase, ReplicatedStorage.NPCs, name, data)
+end
+
+const function ResolveOverrideEvent(name: string): (Types.NpcOverrideEvent?, string?)
+	return SecureCall(NPCs.ResolveOverrideEvent, ReplicatedStorage.NPCs, name)
+end
+
+const function GetPlanters(): { Types.Planter }
+	return debug.getupvalue(LocalPlanters, 1)
+end
+
 const function CreateLocalFlyingEntity(
 	id: number,
 	pos: Vector3?,
@@ -166,8 +179,9 @@ return {
 	CreateLocalFlyingEntity = CreateLocalFlyingEntity,
 	FlyingEntitiesByID = debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1),
 
-	--for planters upvalue
-	LocalPlanters = LocalPlanters,
+	--for planters
+	GetPlanters = GetPlanters,
+	PlanterTypes = debug.getupvalue(require(ReplicatedStorage.PlanterTypes).GetTypes, 1) :: Types.PlanterTypes,
 
 	--for autodig
 	ClickManager = ReplicatedStorage.ClickManager,
@@ -194,8 +208,11 @@ return {
 
 	--for quests
 	Collectors = debug.getupvalue(require(ReplicatedStorage.Collectors).Get, 1) :: Types.Collectors,
-	NPCData = debug.getupvalue(require(ReplicatedStorage.NPCs).Get, 1) :: Types.Npcs,
+	NPCData = debug.getupvalue(NPCs.Get, 1) :: Types.Npcs,
 	QuestData = debug.getupvalue(Quests.Get, 1) :: Types.Quests,
+
+	GetNextEventPhase = GetNextEventPhase,
+	ResolveOverrideEvent = ResolveOverrideEvent,
 	QuestProgress = QuestProgress,
 
 	--for antilag
