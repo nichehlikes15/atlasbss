@@ -44,6 +44,8 @@ const function set_boss(key: BossKey, model: Model?)
 
 	if key == "StumpSnail" then
 		EnabledTasks.avoidsnail = if model then true else nil
+	elseif key == "TunnelBear" then
+		EnabledTasks.avoidtunnelbear = if model then true else nil
 	end
 end
 
