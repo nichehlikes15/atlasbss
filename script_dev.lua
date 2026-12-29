@@ -7873,11 +7873,17 @@ const StateConfig = Config.State
 const State = __DARKLUA_BUNDLE_MODULES.f()
 
 const MAX_DELAY = 60
+
+const MAX_PRIVATE_TRIES = 3
+
+const EPISODE_WINDOW = 120
 const DEFAULT_URL = "https://github.com/Chris12089/atlasbss/releases/download/v1.3.0/script.luau"
 
 const URL_PATH = "atlas/_rejoin_url.txt"
 
 const VIP_PATH = "atlas/_rejoin_vip.txt"
+
+const TRIES_PATH = "atlas/_rejoin_tries.txt"
 
 const LOADER = [[
 for _ = 1, 5 do
@@ -7956,6 +7962,29 @@ if not (place_id and vip_id) then
 	return place_id, vip_id
 end
 
+const function bump_tries(): number
+	const now = os.time()
+	const ok, decoded = pcall(function()
+		if not isfile(TRIES_PATH) then
+			return nil
+		end
+		return HttpService:JSONDecode(readfile(TRIES_PATH))
+	end)
+
+local tries = 1
+	if ok and type(decoded) == "table" then
+		const last = tonumber(decoded.Last)
+		if last and now - last <= EPISODE_WINDOW then
+			tries = (tonumber(decoded.Tries) or 0) + 1
+		end
+	end
+
+pcall(function()
+		writefile(TRIES_PATH, HttpService:JSONEncode{ Tries = tries, Last = now })
+	end)
+	return tries
+end
+
 const function GetUrl(): string
 	const ok, url = pcall(function()
 		return if isfile(URL_PATH) then readfile(URL_PATH) else ""
@@ -7981,8 +8010,24 @@ const function queue_script()
 	end
 end
 
-const function teleport(): boolean
-	const link = if type(StateConfig.rejoin_server_link) == "string" then StateConfig.rejoin_server_link else ""
+const function teleport(tries: number): boolean
+	if StateConfig.rejoin_public_fallback == true and tries > MAX_PRIVATE_TRIES then
+
+if tries == MAX_PRIVATE_TRIES + 1 then
+			const notify = State.Notify
+			if notify then
+				notify("Auto Rejoin", "Could not rejoin the private server, joining a public one instead.", { Type = "warning" })
+			end
+		end
+
+const ok = pcall(function()
+			TeleportService:TeleportCancel()
+			TeleportService:Teleport(game.PlaceId, Player)
+		end)
+		return ok
+	end
+
+const link = if type(StateConfig.rejoin_server_link) == "string" then StateConfig.rejoin_server_link else ""
 
 if link ~= "" then
 		const place_id, code = parse_link(link)
@@ -8043,7 +8088,7 @@ while true do
 		task.wait(delay)
 		delay = math.min(delay * 2, MAX_DELAY)
 
-pcall(teleport)
+pcall(teleport(bump_tries()))
 	end
 end
 
@@ -48756,6 +48801,11 @@ UI.Folder("Settings", {
 		UI.TextBox("Private Server Link", "rejoin_server_link", "", {
 			Indent = true,
 			ShowIf = { Id = "auto_rejoin" },
+		}),
+		UI.Switch("Public Server Fallback", "rejoin_public_fallback", false, {
+			Indent = true,
+			ShowIf = { Id = "auto_rejoin" },
+			Tooltip = "After 3 failed attempts to rejoin, join any public server instead. When off, keeps retrying the private server.",
 		}),
 		UI.Switch("Enable Websocket", "enable_websocket", true, {
 			Confirm = "This will disable graphs and live field updates when following other atlas players.",
