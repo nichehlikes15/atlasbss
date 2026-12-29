@@ -443,6 +443,7 @@ export type StateConfig = {
 	anonymous: boolean,
 	auto_rejoin: boolean,
 	rejoin_server_link: string,
+	rejoin_public_fallback: boolean,
 	enable_websocket: boolean,
 	slider_text_boxes: boolean,
 	mobile_toggle: boolean,
